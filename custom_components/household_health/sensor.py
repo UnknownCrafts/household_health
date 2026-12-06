@@ -55,6 +55,21 @@ def _sleep_stages(attrs: dict[str, Any]) -> list[dict[str, str]] | None:
     return [{"stage": t, "start": s, "end": e} for t, s, e in rows]
 
 
+def _measured_at(state: State) -> datetime:
+    """When the reading was taken, not when the phone last re-sent it.
+
+    Health Connect sensors carry the record time in a "date" attribute; the
+    Companion app re-reports the newest record on every update, so an old
+    reading can look fresh by last_reported alone. Capped at the report time
+    so a phone with a wrong clock can't win with a future date.
+    """
+    raw = state.attributes.get("date")
+    measured = dt_util.parse_datetime(raw) if isinstance(raw, str) else None
+    if measured is None:
+        return state.last_reported
+    return min(dt_util.as_utc(measured), state.last_reported)
+
+
 class HealthMetricSensor(SensorEntity):
     """One canonical metric for one household member, fed by a source sensor."""
 
@@ -129,7 +144,7 @@ class HealthMetricSensor(SensorEntity):
         Daily totals and timestamps: first usable source in priority order
         (Health Connect merges phone + watch; switching sources mid-day could
         make a total_increasing value drop, which statistics treat as a reset).
-        Measurements: the most recently reported usable source.
+        Measurements: the most recently *measured* usable source.
         """
         usable = []
         for candidate in self.candidates:
@@ -140,7 +155,7 @@ class HealthMetricSensor(SensorEntity):
         if not usable:
             return None
         if self.metric.kind is Kind.MEASUREMENT:
-            return max(usable, key=lambda u: u[1].last_reported)
+            return max(usable, key=lambda u: _measured_at(u[1]))
         return usable[0]
 
     @callback
@@ -161,11 +176,13 @@ class HealthMetricSensor(SensorEntity):
         if metric.kind is Kind.DAILY and reported < dt_util.start_of_local_day(now):
             value = 0.0
 
+        measured = _measured_at(state)
         attrs: dict[str, Any] = {
             "source_entity": candidate.entity_id,
             "source_platform": str(candidate.source.platform),
             "source_updated": reported.isoformat(),
-            "stale": now - reported > timedelta(hours=metric.stale_hours),
+            "measured_at": measured.isoformat(),
+            "stale": now - measured > timedelta(hours=metric.stale_hours),
         }
         if len(self.candidates) > 1:
             attrs["sources"] = [c.entity_id for c in self.candidates]

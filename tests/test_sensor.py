@@ -275,3 +275,45 @@ async def test_empty_source_value_is_unavailable(hass: HomeAssistant, phone: Pho
     await _setup(hass, phone)
     assert hass.states.get("sensor.sam_heart_rate").state == "unavailable"
     assert hass.states.get("sensor.sam_sleep_start").state == "unavailable"
+
+
+async def test_old_reading_resent_by_phone_loses_to_live_watch(
+    hass: HomeAssistant, phone: Phone, watch: Phone, freezer: FrozenDateTimeFactory
+) -> None:
+    now = dt_util.utcnow()
+    hass.states.async_set(watch.entity("heart_rate"), "72")
+    freezer.tick(timedelta(minutes=5))
+    # Phone re-sends a reading taken 3 hours ago; it reports later than the
+    # watch but its measurement is older.
+    old = (now - timedelta(hours=3)).isoformat()
+    hass.states.async_set(phone.entity("heart_rate"), "55", {"date": old})
+    await _setup_devices(hass, phone, watch)
+    hr = hass.states.get("sensor.sam_heart_rate")
+    assert hr.state == "72.0"
+    assert hr.attributes["source_platform"] == "wear_os"
+
+
+async def test_stale_and_measured_at_use_reading_time(
+    hass: HomeAssistant, phone: Phone, freezer: FrozenDateTimeFactory
+) -> None:
+    now = dt_util.utcnow()
+    old = now - timedelta(hours=7)
+    hass.states.async_set(phone.entity("heart_rate"), "55", {"date": old.isoformat()})
+    await _setup(hass, phone)
+    hr = hass.states.get("sensor.sam_heart_rate")
+    assert hr.attributes["measured_at"] == old.isoformat()
+    assert hr.attributes["stale"] is True  # reported just now, measured 7 h ago
+
+
+async def test_future_or_bad_dates_fall_back_to_report_time(
+    hass: HomeAssistant, phone: Phone, freezer: FrozenDateTimeFactory
+) -> None:
+    now = dt_util.utcnow()
+    future = (now + timedelta(days=1)).isoformat()
+    hass.states.async_set(phone.entity("heart_rate"), "60", {"date": future})
+    hass.states.async_set(phone.entity("resting_heart_rate"), "50", {"date": "not a date"})
+    hass.states.async_set(phone.entity("weight"), "70000", {"date": 12345})
+    await _setup(hass, phone)
+    for name in ("heart_rate", "resting_heart_rate", "weight"):
+        attrs = hass.states.get(f"sensor.sam_{name}").attributes
+        assert attrs["measured_at"] == attrs["source_updated"] == now.isoformat()

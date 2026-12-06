@@ -120,12 +120,16 @@ Every sensor has these attributes:
 | `source_entity` | Companion app sensor the value came from |
 | `source_platform` | `health_connect` or `wear_os` |
 | `source_updated` | When that sensor last reported |
-| `stale` | `true` if it hasn't reported for a while (6 h activity/heart, 36 h sleep, 30 days body) |
+| `measured_at` | When the reading was actually taken (the phone often re-sends old readings) |
+| `stale` | `true` if the reading is old (6 h activity/heart, 36 h sleep, 30 days body) |
 | `stages` | *(Sleep only)* list of `{stage, start, end}` |
 
 ## How values are chosen
 
-- **Readings** (heart rate): if both phone and watch have one, the most recent wins.
+- **Readings** (heart rate): if both phone and watch have one, the most
+  recently *measured* wins. The phone re-sends its latest Health Connect
+  reading on every update even when it's hours old, so report time alone
+  isn't trusted.
 - **Daily totals** (steps, distance, floors): the phone's Health Connect total
   wins. It already combines phone and watch through Samsung Health. The
   watch's own count is only used if the phone has no value. Switching back
