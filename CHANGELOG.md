@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/UnknownCrafts/household_health/compare/v0.2.1...v0.3.0) (2026-12-06)
+
+
+### Features
+
+* Lovelace cards for household activity rings, steps chart and sleep stages ([97dd466](https://github.com/UnknownCrafts/household_health/commit/97dd4665958f7e94438957f982f151999a8fd25a))
+
 ## [0.2.1](https://github.com/UnknownCrafts/household_health/compare/v0.2.0...v0.2.1) (2026-12-06)
 
 
