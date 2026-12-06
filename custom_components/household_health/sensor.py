@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -19,6 +20,7 @@ from homeassistant.util import dt as dt_util
 
 from . import HouseholdHealthConfigEntry
 from .const import CONF_EXCLUDED, DOMAIN, STALE_CHECK_MINUTES
+from .freshness import reported_live
 from .metrics import METRICS, Kind, Metric
 from .resolver import Candidate
 
@@ -55,19 +57,38 @@ def _sleep_stages(attrs: dict[str, Any]) -> list[dict[str, str]] | None:
     return [{"stage": t, "start": s, "end": e} for t, s, e in rows]
 
 
-def _measured_at(state: State) -> datetime:
+def _measured_at(hass: HomeAssistant, state: State) -> datetime | None:
     """When the reading was taken, not when the phone last re-sent it.
 
     Health Connect sensors carry the record time in a "date" attribute; the
     Companion app re-reports the newest record on every update, so an old
     reading can look fresh by last_reported alone. Capped at the report time
     so a phone with a wrong clock can't win with a future date.
+
+    Without a date (Wear OS sensors) the report time is all there is, unless
+    the state was restored at startup: then the reading's age is unknown (None).
     """
     raw = state.attributes.get("date")
     measured = dt_util.parse_datetime(raw) if isinstance(raw, str) else None
-    if measured is None:
-        return state.last_reported
-    return min(dt_util.as_utc(measured), state.last_reported)
+    if measured is not None:
+        return min(dt_util.as_utc(measured), state.last_reported)
+    return state.last_reported if reported_live(hass, state) else None
+
+
+def _recency(hass: HomeAssistant, state: State) -> float:
+    """Sort key: newer readings first; unknown age sorts below everything."""
+    measured = _measured_at(hass, state)
+    return measured.timestamp() if measured else -math.inf
+
+
+def _timing(hass: HomeAssistant, metric: Metric, state: State, now: datetime) -> dict[str, Any]:
+    """When the source reported and measured, and whether that is too long ago."""
+    measured = _measured_at(hass, state)
+    return {
+        "source_updated": state.last_reported.isoformat(),
+        "measured_at": measured.isoformat() if measured else None,
+        "stale": measured is None or now - measured > timedelta(hours=metric.stale_hours),
+    }
 
 
 class HealthMetricSensor(SensorEntity):
@@ -158,7 +179,8 @@ class HealthMetricSensor(SensorEntity):
         if not usable:
             return None
         if self.metric.kind is Kind.MEASUREMENT:
-            return max(usable, key=lambda u: _measured_at(u[1]))
+            # max() keeps the first of equals, so ties go to priority order.
+            return max(usable, key=lambda u: _recency(self.hass, u[1]))
         return usable[0]
 
     @callback
@@ -175,19 +197,15 @@ class HealthMetricSensor(SensorEntity):
         candidate, state, value = picked
 
         now = dt_util.now()
-        reported = state.last_reported
         # Daily totals: a phone that hasn't synced since midnight still shows
         # yesterday's total. Report 0 until it syncs.
-        if metric.kind is Kind.DAILY and reported < dt_util.start_of_local_day(now):
+        if metric.kind is Kind.DAILY and state.last_reported < dt_util.start_of_local_day(now):
             value = 0.0
 
-        measured = _measured_at(state)
         attrs: dict[str, Any] = {
             "source_entity": candidate.entity_id,
             "source_platform": str(candidate.source.platform),
-            "source_updated": reported.isoformat(),
-            "measured_at": measured.isoformat(),
-            "stale": now - measured > timedelta(hours=metric.stale_hours),
+            **_timing(self.hass, metric, state, now),
         }
         if len(self.candidates) > 1:
             attrs["sources"] = [c.entity_id for c in self.candidates]

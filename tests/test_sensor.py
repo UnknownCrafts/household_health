@@ -5,7 +5,8 @@ from __future__ import annotations
 from datetime import timedelta
 
 from freezegun.api import FrozenDateTimeFactory
-from homeassistant.core import HomeAssistant
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
@@ -99,7 +100,12 @@ async def test_stale_flag(
     await _setup(hass, phone)
     assert hass.states.get("sensor.sam_heart_rate").attributes["stale"] is False
 
-    freezer.tick(timedelta(hours=7))
+    freezer.tick(timedelta(hours=6))  # exactly the limit: still fresh
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.sam_heart_rate").attributes["stale"] is False
+
+    freezer.tick(timedelta(hours=1))
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
     assert hass.states.get("sensor.sam_heart_rate").attributes["stale"] is True
@@ -332,3 +338,53 @@ async def test_translation_key_and_note(
     assert hass.states.get("sensor.sam_weight").state == "unavailable"
     assert entity_registry.async_get("sensor.sam_weight").translation_key == "weight"
     assert "note" not in hass.states.get("sensor.sam_steps").attributes
+
+
+async def test_watch_value_restored_at_startup_has_unknown_age(
+    hass: HomeAssistant, phone: Phone, watch: Phone, freezer: FrozenDateTimeFactory
+) -> None:
+    """A restart restores the watch's last value stamped with the restart time.
+
+    It must not beat a real, dated Health Connect reading taken before the restart.
+    """
+    hass.set_state(CoreState.not_running)
+    freezer.move_to("2026-12-06T18:22:00Z")
+    hass.states.async_set(watch.entity("heart_rate"), "55")  # restored, hours old
+    await _setup_devices(hass, phone, watch)
+    hr = hass.states.get("sensor.sam_heart_rate")
+    assert hr.state == "55.0"  # nothing better yet, but flagged
+    assert hr.attributes["measured_at"] is None
+    assert hr.attributes["stale"] is True
+
+    hass.set_state(CoreState.running)
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+    await hass.async_block_till_done()
+    freezer.move_to("2026-12-06T18:36:00Z")
+    hass.states.async_set(phone.entity("heart_rate"), "76", {"date": "2026-12-06T17:59:00Z"})
+    await hass.async_block_till_done()
+    hr = hass.states.get("sensor.sam_heart_rate")
+    assert hr.state == "76.0"
+    assert hr.attributes["source_platform"] == "health_connect"
+    assert hr.attributes["measured_at"] == "2026-12-06T17:59:00+00:00"
+
+    # A live watch report after startup is trusted again.
+    freezer.move_to("2026-12-06T18:40:00Z")
+    hass.states.async_set(watch.entity("heart_rate"), "61")
+    await hass.async_block_till_done()
+    hr = hass.states.get("sensor.sam_heart_rate")
+    assert hr.state == "61.0"
+    assert hr.attributes["source_platform"] == "wear_os"
+    assert hr.attributes["stale"] is False
+
+
+async def test_restored_sources_keep_priority_order(
+    hass: HomeAssistant, phone: Phone, watch: Phone
+) -> None:
+    """Two readings of unknown age: Health Connect (listed first) wins."""
+    hass.set_state(CoreState.not_running)
+    hass.states.async_set(phone.entity("heart_rate"), "70")
+    hass.states.async_set(watch.entity("heart_rate"), "55")
+    await _setup_devices(hass, phone, watch)
+    assert hass.states.get("sensor.sam_heart_rate").attributes["source_platform"] == (
+        "health_connect"
+    )

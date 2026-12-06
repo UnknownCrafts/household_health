@@ -10,6 +10,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.typing import ConfigType
 
 from .const import CONF_DEVICES, DOMAIN
+from .freshness import async_track_startup
 from .frontend import async_register_frontend
 from .resolver import resolve_sources
 
@@ -20,7 +21,8 @@ type HouseholdHealthConfigEntry = ConfigEntry[dict[str, str]]
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Load the Household Health Lovelace cards."""
+    """Load the Household Health Lovelace cards and watch for startup."""
+    async_track_startup(hass)
     await async_register_frontend(hass)
     return True
 
