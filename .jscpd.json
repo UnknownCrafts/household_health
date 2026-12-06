@@ -1,0 +1,9 @@
+{
+  "threshold": 3,
+  "minTokens": 50,
+  "format": ["python"],
+  "path": ["custom_components", "tests"],
+  "reporters": ["console"],
+  "absolute": false,
+  "gitignore": true
+}

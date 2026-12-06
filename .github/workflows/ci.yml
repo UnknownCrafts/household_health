@@ -33,6 +33,17 @@ jobs:
       - run: uv sync --locked
       - run: uv run lizard custom_components -C 10 -w
 
+  duplication:
+    name: Duplicated code (jscpd, <= 3%)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+      # Threshold, paths and token size live in .jscpd.json.
+      - run: npx --yes jscpd@4.3.0
+
   test:
     name: Tests + line/branch coverage
     runs-on: ubuntu-latest

@@ -45,4 +45,4 @@ fail_under = 95
 [tool.mutmut]
 source_paths = ["custom_components/household_health"]
 pytest_add_cli_args_test_selection = ["tests"]
-also_copy = ["tests", "pyproject.toml"]
+also_copy = ["tests", "pyproject.toml", "dashboards"]
