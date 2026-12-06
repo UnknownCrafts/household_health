@@ -1,8 +1,9 @@
 {
   "threshold": 3,
   "minTokens": 50,
-  "format": ["python"],
-  "path": ["custom_components", "tests"],
+  "format": ["python", "typescript"],
+  "path": ["custom_components", "tests", "frontend/src", "frontend/test"],
+  "ignore": ["**/household_health/frontend/**"],
   "reporters": ["console"],
   "absolute": false,
   "gitignore": true

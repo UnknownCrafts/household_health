@@ -34,6 +34,8 @@ sensor.sam_heart_rate   sensor.alex_heart_rate
 - **Midnight reset**: daily totals go to 0 at midnight even if a phone hasn't synced yet
 - **Stale flag**: every sensor says when its phone last reported
 - **Sleep stages** as an attribute on the sleep sensor
+- **Dashboard cards**: activity rings for everyone, a daily steps chart and a
+  sleep-stage timeline, with no configuration needed
 - **Long-term statistics** for every metric, so history graphs just work
 - **Local only**: reads existing sensors, makes no network calls
 
@@ -78,8 +80,46 @@ Each person shows up as a device with their sensors.
 
 ### 3. Dashboard
 
-[dashboards/household.yaml](dashboards/household.yaml) is a ready-made
-dashboard using only built-in cards:
+#### Household Health cards
+
+The integration ships two Lovelace cards and loads them automatically. After
+installing or updating, refresh the browser. Then edit a dashboard, choose
+**Add card** and search for **Household Health**. The cards find everyone
+added in step 2 on their own, so no entity IDs are needed.
+
+**Household Health**: a row of rings per person (steps, sleep and energy
+against goals), resting heart rate, a warning when a phone hasn't synced,
+and a bar chart of everyone's steps per day.
+
+```yaml
+type: custom:household-health-card
+title: Family              # optional, default "Household Health"
+members: [Sam, Alex]       # optional: who and in what order (default: everyone, A–Z)
+goals:                     # optional
+  steps: 10000
+  sleep: 480               # minutes
+  energy: 2500             # kcal
+days: 7                    # optional: days in the steps chart, 1–31
+show_chart: true           # optional
+```
+
+**Household Health sleep**: last night's sleep stages (awake, REM, light,
+deep) as a timeline, with the time spent in each stage.
+
+```yaml
+type: custom:household-health-sleep-card
+member: Sam                # optional, default: the first person
+title: Last night          # optional, default "Sam's sleep"
+```
+
+Colours follow your theme. To change them, set CSS variables in your theme:
+`--hh-steps-color`, `--hh-sleep-color`, `--hh-energy-color`,
+`--hh-member-1` … `--hh-member-4`, and `--hh-stage-awake`/`-rem`/`-light`/`-deep`.
+
+#### Ready-made dashboard
+
+[dashboards/household.yaml](dashboards/household.yaml) is a full dashboard
+using only built-in cards:
 
 - **Household**: everyone side by side (steps gauge against a 10,000 goal,
   last night's sleep, resting heart rate) plus shared charts for steps per
@@ -152,6 +192,8 @@ All data stays in your Home Assistant.
 | A sensor is missing | Your fitness app may not write that data to Health Connect (Samsung Health doesn't share everything). Check the raw sensor on the phone's device page. |
 | Steps show 0 in the morning | Expected until the phone syncs after midnight. |
 | Values look old | Check the `stale` and `source_updated` attributes. The Companion app updates on Android's schedule; opening the app forces a sync. |
+| Cards are missing from **Add card**, or show "Custom element doesn't exist" | Hard-refresh the browser. In the Companion app, reset the frontend cache from the app settings. |
+| A person is missing from the cards | The cards show everyone with a Household Health device. Check that the `members` names match the people's names in Home Assistant. |
 | Integration doesn't appear | Check the logs for `household_health` and make sure the folder is at `config/custom_components/household_health`. |
 
 ## Known limitations
@@ -168,12 +210,27 @@ Uses [uv](https://docs.astral.sh/uv/) (Python version from `.python-version`):
 uv sync                                     # create .venv with dev tools
 uv run pytest --cov                         # tests + line/branch coverage (>= 95%)
 uv run ruff check . && uv run ruff format --check .
-uv run lizard custom_components -C 10 -w    # cyclomatic complexity <= 10
+uv run lizard custom_components frontend/src -C 10 -w -x "*/household_health/frontend/*"
+                                            # cyclomatic complexity <= 10
 npx jscpd                                   # duplicated code <= 3% (.jscpd.json)
 uv run mutmut run && uv run mutmut results  # mutation testing (all mutants must be killed)
 ```
 
-CI runs all of these plus hassfest and HACS validation on every push and PR.
+The cards are TypeScript + [Lit](https://lit.dev) in `frontend/`, bundled
+with esbuild into `custom_components/household_health/frontend/`. The bundle
+is committed so HACS installs need no build step:
+
+```sh
+cd frontend
+npm ci
+npm run typecheck && npm run lint && npm run format:check
+npm test                                    # vitest + coverage (>= 95%)
+npm run mutation                            # Stryker (all mutants must be killed)
+npm run build                               # rebuild the bundle; commit it
+```
+
+CI runs all of these plus hassfest and HACS validation on every push and PR,
+and fails if the committed bundle doesn't match the sources.
 
 ### Releases
 

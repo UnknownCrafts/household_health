@@ -317,3 +317,18 @@ async def test_future_or_bad_dates_fall_back_to_report_time(
     for name in ("heart_rate", "resting_heart_rate", "weight"):
         attrs = hass.states.get(f"sensor.sam_{name}").attributes
         assert attrs["measured_at"] == attrs["source_updated"] == now.isoformat()
+
+
+async def test_translation_key_and_note(
+    hass: HomeAssistant, phone: Phone, entity_registry: er.EntityRegistry
+) -> None:
+    """The Lovelace cards find sensors by translation key, even when unavailable."""
+    hass.states.async_set(phone.entity("heart_rate_variability"), "41")
+    await _setup(hass, phone)
+
+    hrv = hass.states.get("sensor.sam_heart_rate_variability")
+    assert entity_registry.async_get(hrv.entity_id).translation_key == "hrv"
+    assert hrv.attributes["note"] == "RMSSD (Health Connect); not comparable with Apple's SDNN"
+    assert hass.states.get("sensor.sam_weight").state == "unavailable"
+    assert entity_registry.async_get("sensor.sam_weight").translation_key == "weight"
+    assert "note" not in hass.states.get("sensor.sam_steps").attributes

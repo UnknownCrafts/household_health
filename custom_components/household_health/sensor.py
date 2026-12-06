@@ -88,6 +88,9 @@ class HealthMetricSensor(SensorEntity):
         self._attr_unique_id = f"{entry_id}_{metric.key}"
         self._attr_device_info = device
         self._attr_name = metric.name
+        # Exposed in the frontend's entity registry, even while unavailable:
+        # the Lovelace cards find each member's sensors by it.
+        self._attr_translation_key = metric.key
         self._attr_icon = metric.icon
         self._attr_device_class = metric.device_class
         self._attr_state_class = metric.state_class
@@ -165,7 +168,9 @@ class HealthMetricSensor(SensorEntity):
         if picked is None:
             self._attr_available = False
             self._attr_native_value = None
-            self._attr_extra_state_attributes = {"sources": [c.entity_id for c in self.candidates]}
+            self._attr_extra_state_attributes = {
+                "sources": [c.entity_id for c in self.candidates],
+            }
             return
         candidate, state, value = picked
 

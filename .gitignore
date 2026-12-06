@@ -5,3 +5,7 @@ __pycache__/
 docs/
 mutants/
 .coverage
+node_modules/
+frontend/coverage/
+frontend/reports/
+frontend/.stryker-tmp/

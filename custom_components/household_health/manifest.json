@@ -2,6 +2,8 @@
   "domain": "household_health",
   "name": "Household Health",
   "after_dependencies": [
+    "frontend",
+    "http",
     "mobile_app"
   ],
   "codeowners": [
