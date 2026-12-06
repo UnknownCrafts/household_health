@@ -1,6 +1,6 @@
 [project]
 name = "household_health"
-version = "0.1.0"
+version = "0.2.0"
 description = "Home Assistant integration: Companion app health data per household member"
 readme = "README.md"
 license = "MIT"
