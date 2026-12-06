@@ -1,66 +1,174 @@
 # Household Health
 
-See everyone's health data in one Home Assistant dashboard, whatever phone they
-use. Uses only the official Home Assistant Companion app: no extra apps, no
-cloud, no cost.
+[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories)
+[![Release](https://img.shields.io/github/v/release/UnknownCrafts/household_health)](https://github.com/UnknownCrafts/household_health/releases)
+[![CI](https://github.com/UnknownCrafts/household_health/actions/workflows/ci.yml/badge.svg)](https://github.com/UnknownCrafts/household_health/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**Status:** v0.1, Android (Health Connect + Wear OS watch) only. iPhone
-support isn't wired up yet.
+Everyone's health data in one Home Assistant dashboard, using only the
+official **Home Assistant Companion app**. No extra phone apps, no cloud, no
+accounts.
 
-## How it works
+[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=UnknownCrafts&repository=household_health&category=integration)
 
-The Companion app can publish Health Connect data (Samsung Health, Fitbit,
-Garmin, … anything that syncs to Health Connect) as sensors. This integration
-finds those sensors for each household member and turns them into one tidy set:
-`sensor.<member>_steps`, `sensor.<member>_sleep`, `sensor.<member>_weight`, …
-with consistent units, a midnight reset for daily totals, and a `stale` flag
-when a phone hasn't synced for a while.
+The Companion app can already publish health data as sensors, but each phone's
+sensors have different names, units and update habits. Household Health picks
+them up per person and gives everyone the same tidy set:
 
-If the person also runs the Home Assistant Wear OS app on their watch, add the
-watch too: its live heart rate is used when it's fresher than Health Connect,
-and its step/distance/floor counts fill in if the phone has none.
+```
+sensor.sam_steps        sensor.alex_steps
+sensor.sam_sleep        sensor.alex_sleep
+sensor.sam_heart_rate   sensor.alex_heart_rate
+...
+```
+
+> **Status:** Android (Health Connect, so Samsung Health, Fitbit, Garmin,
+> Oura... anything that syncs to it) and Wear OS watches. iPhone support is
+> planned once it can be tested on a real device.
+
+## Features
+
+- **One set of sensors per person**, whatever phone they have
+- **Phone + watch**: the freshest heart rate wins; the watch fills in steps if the phone has none
+- **Consistent units**: grams → kg, metres → km, and so on
+- **Midnight reset**: daily totals go to 0 at midnight even if a phone hasn't synced yet
+- **Stale flag**: every sensor says when its phone last reported
+- **Sleep stages** as an attribute on the sleep sensor
+- **Long-term statistics** for every metric, so history graphs just work
+- **Local only**: reads existing sensors, makes no network calls
+
+## Installation
+
+### HACS (recommended)
+
+1. Click the **Open in HACS** button above, or in HACS go to
+   ⋮ → **Custom repositories**, add
+   `https://github.com/UnknownCrafts/household_health` as type **Integration**.
+2. Download **Household Health**.
+3. Restart Home Assistant.
+
+### Manual
+
+Copy `custom_components/household_health` into your Home Assistant
+`config/custom_components/` folder and restart.
 
 ## Setup
 
-1. **On each phone**
-   - Samsung Health → Settings → Health Connect: turn syncing on.
-   - Home Assistant app → Settings → Companion app → Manage sensors →
-     Health Connect sensors: turn on what you want to share, allow permissions.
-2. **Install** — copy `custom_components/household_health` into your HA
-   `config/custom_components/` (or add this repo as a custom HACS repository)
-   and restart.
-3. **Add a member** — Settings → Devices & services → Add integration →
-   Household Health. Pick a name and their phone (and watch, if it has its own
-   Companion app). Untick anything they don't want shown.
-4. **Dashboard** — start from [dashboards/household.yaml](dashboards/household.yaml).
+### 1. On each phone
+
+1. **Samsung Health** (or your fitness app) → Settings → **Health Connect** →
+   turn syncing on.
+2. **Home Assistant app** → Settings → Companion app → **Manage sensors** →
+   **Health Connect sensors** → turn on what you want to share and allow the
+   permissions.
+3. *(Optional)* If you use the Home Assistant **Wear OS** app on your watch,
+   turn on its heart rate and step sensors too.
+
+### 2. Add each person
+
+[![Open your Home Assistant instance and start setting up Household Health.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=household_health)
+
+Or go to **Settings → Devices & services → Add integration → Household Health**.
+
+1. Enter their name and pick their phone (and watch, if it has the Wear OS app).
+2. Untick anything they don't want shown. You can change this later under
+   **Configure**.
+
+Each person shows up as a device with their sensors.
+
+### 3. Dashboard
+
+[dashboards/household.yaml](dashboards/household.yaml) is a two-person
+example using only built-in cards. Replace `sam` / `alex` with your names.
+
+## Sensors
+
+Each sensor is created only if the phone (or watch) provides it.
+
+| Group | Sensors |
+|---|---|
+| Activity | Steps ⌚, Distance (km) ⌚, Floors ⌚, Total energy (kcal), Active energy (kcal)¹, Elevation gained (m), VO2 max |
+| Heart | Heart rate ⌚, Resting heart rate, Heart rate variability², Blood pressure (systolic / diastolic) |
+| Respiratory | Respiratory rate, Blood oxygen |
+| Vitals | Body temperature, Basal body temperature, Blood glucose |
+| Body | Weight (kg), Body fat, Lean body mass (kg), Height (cm), Bone mass (kg), Body water mass (kg), Basal metabolic rate |
+| Nutrition | Hydration (mL) |
+| Sleep | Sleep, Light / Deep / REM / Awake (min), Sleep start, Sleep end |
+
+⌚ can also come from a Wear OS watch.
+¹ Needs a Companion app version with the *Total active calories burned* sensor.
+² Health Connect reports RMSSD; not comparable with Apple's SDNN.
+
+Every sensor has these attributes:
+
+| Attribute | Meaning |
+|---|---|
+| `source_entity` | Companion app sensor the value came from |
+| `source_platform` | `health_connect` or `wear_os` |
+| `source_updated` | When that sensor last reported |
+| `stale` | `true` if it hasn't reported for a while (6 h activity/heart, 36 h sleep, 30 days body) |
+| `stages` | *(Sleep only)* list of `{stage, start, end}` |
+
+## How values are chosen
+
+- **Readings** (heart rate): if both phone and watch have one, the most recent wins.
+- **Daily totals** (steps, distance, floors): the phone's Health Connect total
+  wins. It already combines phone and watch through Samsung Health. The
+  watch's own count is only used if the phone has no value. Switching back
+  and forth would make the total jump down, which breaks history graphs.
+- **No data** shows as `unavailable`, never as 0.
 
 ## Privacy
 
-What reaches Home Assistant is decided **on the phone**, by which Health
-Connect sensors are turned on. Unticking a metric in this integration only
-hides it from the household view; Home Assistant has no per-entity permissions,
-so anyone with access to HA can still see the raw Companion app sensors. All
-data stays in your Home Assistant; this integration makes no network calls.
+What reaches Home Assistant is decided **on the phone**, by which Companion
+app sensors are turned on. Unticking a metric here only hides it from this
+integration. Home Assistant has no per-entity permissions, so anyone with
+access to your Home Assistant can still see the raw Companion app sensors.
+All data stays in your Home Assistant.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| "No Health Connect sensors found" | Turn on Health Connect sensors in the Companion app (Setup step 1), wait a minute, try again. |
+| A sensor is missing | Your fitness app may not write that data to Health Connect (Samsung Health doesn't share everything). Check the raw sensor on the phone's device page. |
+| Steps show 0 in the morning | Expected until the phone syncs after midnight. |
+| Values look old | Check the `stale` and `source_updated` attributes. The Companion app updates on Android's schedule; opening the app forces a sync. |
+| Integration doesn't appear | Check the logs for `household_health` and make sure the folder is at `config/custom_components/household_health`. |
 
 ## Known limitations
 
 - History starts when you install it (no backfill).
-- Values update when the phone syncs; Android reports sleep in the morning.
-- Samsung Health doesn't write some metrics (possibly resting heart rate, HRV)
-  to Health Connect; those sensors stay unavailable.
-- "Active energy" needs a Companion app version with the *Total active calories
-  burned* sensor.
+- Android reports sleep in the morning when the phone syncs.
+- iPhone isn't supported yet.
 
 ## Development
 
 Uses [uv](https://docs.astral.sh/uv/) (Python version from `.python-version`):
 
 ```sh
-uv sync                                   # create .venv with dev tools
-uv run pytest --cov                       # tests + line/branch coverage (>= 95%)
+uv sync                                     # create .venv with dev tools
+uv run pytest --cov                         # tests + line/branch coverage (>= 95%)
 uv run ruff check . && uv run ruff format --check .
-uv run lizard custom_components -C 10 -w  # cyclomatic complexity <= 10
-uv run mutmut run && uv run mutmut results  # mutation testing
+uv run lizard custom_components -C 10 -w    # cyclomatic complexity <= 10
+uv run mutmut run && uv run mutmut results  # mutation testing (>= 80% killed)
 ```
 
 CI runs all of these plus hassfest and HACS validation on every push and PR.
+
+### Releases
+
+Releases are automated with
+[release-please](https://github.com/googleapis/release-please) and need
+[Conventional Commit](https://www.conventionalcommits.org/) messages:
+
+| Commit | Effect |
+|---|---|
+| `fix: ...` | patch release (0.1.0 → 0.1.1) |
+| `feat: ...` | minor release (0.1.0 → 0.2.0) |
+| `feat!: ...` / `BREAKING CHANGE:` | major (minor while on 0.x) |
+| `docs:` `test:` `ci:` `chore:` `refactor:` | no release |
+
+release-please keeps a release PR open. Merging it bumps the version in
+`manifest.json`, `pyproject.toml` and `uv.lock`, updates `CHANGELOG.md`,
+tags `vX.Y.Z` and publishes the GitHub release that HACS offers as an update.
