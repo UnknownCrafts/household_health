@@ -53,13 +53,14 @@ data stays in your Home Assistant; this integration makes no network calls.
 
 ## Development
 
+Uses [uv](https://docs.astral.sh/uv/) (Python version from `.python-version`):
+
 ```sh
-uv venv --python 3.14 .venv
-uv pip install --python .venv/bin/python -r requirements_test.txt
-.venv/bin/python -m pytest --cov          # tests + line/branch coverage (>= 95%)
-uvx ruff check . && uvx ruff format --check .
-.venv/bin/lizard custom_components -C 10 -w  # cyclomatic complexity <= 10
-.venv/bin/mutmut run && .venv/bin/mutmut results  # mutation testing
+uv sync                                   # create .venv with dev tools
+uv run pytest --cov                       # tests + line/branch coverage (>= 95%)
+uv run ruff check . && uv run ruff format --check .
+uv run lizard custom_components -C 10 -w  # cyclomatic complexity <= 10
+uv run mutmut run && uv run mutmut results  # mutation testing
 ```
 
 CI runs all of these plus hassfest and HACS validation on every push and PR.
