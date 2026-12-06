@@ -1,0 +1,49 @@
+# Example Household Health dashboard using only built-in cards.
+# Replace "sam" / "alex" with your members' names as created by the
+# integration (entity ids are sensor.<member>_<metric>).
+title: Household Health
+views:
+  - title: Today
+    path: today
+    cards:
+      - type: grid
+        columns: 2
+        square: false
+        cards:
+          - type: heading
+            heading: Sam
+          - type: heading
+            heading: Alex
+          - type: tile
+            entity: sensor.sam_steps
+          - type: tile
+            entity: sensor.alex_steps
+          - type: tile
+            entity: sensor.sam_total_energy
+          - type: tile
+            entity: sensor.alex_total_energy
+          - type: tile
+            entity: sensor.sam_resting_heart_rate
+          - type: tile
+            entity: sensor.alex_resting_heart_rate
+          - type: tile
+            entity: sensor.sam_sleep
+          - type: tile
+            entity: sensor.alex_sleep
+      - type: statistics-graph
+        title: Steps this week
+        chart_type: bar
+        period: day
+        days_to_show: 7
+        stat_types: [max]
+        entities:
+          - sensor.sam_steps
+          - sensor.alex_steps
+      - type: statistics-graph
+        title: Sleep (minutes)
+        period: day
+        days_to_show: 14
+        stat_types: [max]
+        entities:
+          - sensor.sam_sleep
+          - sensor.alex_sleep

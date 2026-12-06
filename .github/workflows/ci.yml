@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.14"
+
+jobs:
+  lint:
+    name: Ruff
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      - run: uvx ruff check --output-format=github .
+      - run: uvx ruff format --check .
+
+  complexity:
+    name: Complexity (lizard CCN <= 10)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      - run: uvx lizard==1.26.1 custom_components -C 10 -w
+
+  test:
+    name: Tests + line/branch coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: uv venv && uv pip install -r requirements_test.txt
+      # Coverage floor (line + branch) is fail_under in pyproject.toml.
+      - run: uv run --no-project pytest --cov --cov-report=term --cov-report=markdown-append:$GITHUB_STEP_SUMMARY
+
+  mutation:
+    name: Mutation testing (mutmut, >= 80% killed)
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: uv venv && uv pip install -r requirements_test.txt
+      - run: uv run --no-project mutmut run
+      - run: uv run --no-project mutmut export-cicd-stats
+      - name: Check mutation score
+        run: |
+          python3 - <<'PY'
+          import json, os
+          s = json.load(open("mutants/mutmut-cicd-stats.json"))
+          score = 100 * s["killed"] / s["total"]
+          line = f"Mutation score: {score:.1f}% ({s['killed']}/{s['total']} killed, {s['survived']} survived)"
+          print(line)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write(f"### {line}\n")
+          raise SystemExit(0 if score >= 80 else f"Mutation score below 80%")
+          PY
+      - name: List survivors
+        if: always()
+        run: uv run --no-project mutmut results || true
+
+  hassfest:
+    name: hassfest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: home-assistant/actions/hassfest@master
+
+  hacs:
+    name: HACS validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: hacs/action@main
+        with:
+          category: integration
+          ignore: brands

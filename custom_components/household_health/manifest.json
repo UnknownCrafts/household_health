@@ -1,0 +1,17 @@
+{
+  "domain": "household_health",
+  "name": "Household Health",
+  "after_dependencies": [
+    "mobile_app"
+  ],
+  "codeowners": [
+    "@UnknownCrafts"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/UnknownCrafts/household_health",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/UnknownCrafts/household_health/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

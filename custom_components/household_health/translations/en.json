@@ -1,0 +1,38 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a household member",
+        "description": "Pick the phone (and watch) this person uses with the Home Assistant Companion app. Health sensors must be turned on in the Companion app first.",
+        "data": {
+          "member_name": "Name",
+          "devices": "Companion app devices",
+          "person": "Person (optional)"
+        }
+      },
+      "metrics": {
+        "title": "Choose what to share",
+        "description": "Found {count} health sensors. Untick anything you don't want shown in the household view. To stop a metric reaching Home Assistant at all, turn it off in the Companion app.",
+        "data": {
+          "shared_metrics": "Shared metrics"
+        }
+      }
+    },
+    "error": {
+      "no_health_sensors": "No Health Connect sensors found on these devices. In the Companion app go to Settings → Companion app → Manage sensors → Health Connect sensors and turn some on."
+    },
+    "abort": {
+      "already_configured": "A member with this name already exists."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Choose what to share",
+        "data": {
+          "shared_metrics": "Shared metrics"
+        }
+      }
+    }
+  }
+}
