@@ -16,7 +16,7 @@ jobs:
       # Keeps a "release x.y.z" PR open from conventional commits. Merging it
       # bumps manifest.json / pyproject.toml / uv.lock, tags vX.Y.Z and
       # publishes the GitHub release that HACS offers as an update.
-      - uses: googleapis/release-please-action@v4
+      - uses: googleapis/release-please-action@v5
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
