@@ -78,8 +78,22 @@ Each person shows up as a device with their sensors.
 
 ### 3. Dashboard
 
-[dashboards/household.yaml](dashboards/household.yaml) is a two-person
-example using only built-in cards. Replace `sam` / `alex` with your names.
+[dashboards/household.yaml](dashboards/household.yaml) is a ready-made
+dashboard using only built-in cards:
+
+- **Household**: everyone side by side (steps gauge against a 10,000 goal,
+  last night's sleep, resting heart rate) plus shared charts for steps per
+  day, sleep per night and resting heart rate.
+- **One view per person**:
+  - Activity: steps gauge, 30-day steps and distance
+  - Heart: today's heart rate, 30-day resting HR and HRV trends
+  - Sleep: last night with a stage table, 30-day sleep trend
+  - Body: weight and body fat over 90 days, plus when each phone last synced
+
+To add it: **Settings → Dashboards → Add dashboard → New dashboard from
+scratch**, open it, click the pencil, then **⋮ → Raw configuration editor**,
+paste the file and save. Replace `sam`/`Sam` and `alex`/`Alex` with your
+people's names, and delete cards for metrics a phone doesn't provide.
 
 ## Sensors
 

@@ -1,49 +1,490 @@
-# Example Household Health dashboard using only built-in cards.
-# Replace "sam" / "alex" with your members' names as created by the
-# integration (entity ids are sensor.<member>_<metric>).
+# Household Health dashboard (built-in cards only).
+#
+# To use it: Settings -> Dashboards -> Add dashboard -> New dashboard from
+# scratch -> open it -> pencil (edit) -> three dots -> Raw configuration
+# editor -> paste this file -> Save.
+#
+# Replace "sam"/"Sam" and "alex"/"Alex" with the names you gave each person in
+# Household Health (entity ids are sensor.<name>_<metric>). Delete cards for
+# metrics a person's phone doesn't provide. The step goal is 10,000.
+#
+# Daily charts use the "change" statistic, which handles the midnight reset;
+# history fills in from the day the integration was installed.
+
 title: Household Health
 views:
-  - title: Today
-    path: today
+- title: Household
+  path: household
+  icon: mdi:home-heart
+  type: sections
+  max_columns: 3
+  sections:
+  - type: grid
     cards:
-      - type: grid
-        columns: 2
-        square: false
-        cards:
-          - type: heading
-            heading: Sam
-          - type: heading
-            heading: Alex
-          - type: tile
-            entity: sensor.sam_steps
-          - type: tile
-            entity: sensor.alex_steps
-          - type: tile
-            entity: sensor.sam_total_energy
-          - type: tile
-            entity: sensor.alex_total_energy
-          - type: tile
-            entity: sensor.sam_resting_heart_rate
-          - type: tile
-            entity: sensor.alex_resting_heart_rate
-          - type: tile
-            entity: sensor.sam_sleep
-          - type: tile
-            entity: sensor.alex_sleep
-      - type: statistics-graph
-        title: Steps this week
-        chart_type: bar
-        period: day
-        days_to_show: 7
-        stat_types: [max]
-        entities:
-          - sensor.sam_steps
-          - sensor.alex_steps
-      - type: statistics-graph
-        title: Sleep (minutes)
-        period: day
-        days_to_show: 14
-        stat_types: [max]
-        entities:
-          - sensor.sam_sleep
-          - sensor.alex_sleep
+    - type: heading
+      heading: Sam
+      heading_style: title
+      icon: mdi:account
+    - type: gauge
+      entity: sensor.sam_steps
+      name: Steps today
+      min: 0
+      max: 10000
+      needle: true
+      severity:
+        green: 7000
+        yellow: 3000
+        red: 0
+    - type: tile
+      entity: sensor.sam_sleep
+      name: Last night
+    - type: tile
+      entity: sensor.sam_resting_heart_rate
+      name: Resting HR
+    - type: tile
+      entity: sensor.sam_distance
+    - type: tile
+      entity: sensor.sam_total_energy
+      name: Energy
+  - type: grid
+    cards:
+    - type: heading
+      heading: Alex
+      heading_style: title
+      icon: mdi:account
+    - type: gauge
+      entity: sensor.alex_steps
+      name: Steps today
+      min: 0
+      max: 10000
+      needle: true
+      severity:
+        green: 7000
+        yellow: 3000
+        red: 0
+    - type: tile
+      entity: sensor.alex_sleep
+      name: Last night
+    - type: tile
+      entity: sensor.alex_resting_heart_rate
+      name: Resting HR
+    - type: tile
+      entity: sensor.alex_distance
+    - type: tile
+      entity: sensor.alex_total_energy
+      name: Energy
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
+      heading: Together
+      heading_style: title
+      icon: mdi:account-group
+    - type: statistics-graph
+      title: Steps per day
+      entities:
+      - sensor.sam_steps
+      - sensor.alex_steps
+      period: day
+      stat_types:
+      - change
+      chart_type: bar
+      days_to_show: 7
+    - type: statistics-graph
+      title: Sleep per night (min)
+      entities:
+      - sensor.sam_sleep
+      - sensor.alex_sleep
+      period: day
+      stat_types:
+      - max
+      chart_type: bar
+      days_to_show: 14
+    - type: statistics-graph
+      title: Resting heart rate
+      entities:
+      - sensor.sam_resting_heart_rate
+      - sensor.alex_resting_heart_rate
+      period: day
+      stat_types:
+      - mean
+      chart_type: line
+      days_to_show: 30
+- title: Sam
+  path: sam
+  icon: mdi:account
+  type: sections
+  max_columns: 4
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Activity
+      heading_style: title
+      icon: mdi:walk
+    - type: gauge
+      entity: sensor.sam_steps
+      name: Steps today
+      min: 0
+      max: 10000
+      needle: true
+      severity:
+        green: 7000
+        yellow: 3000
+        red: 0
+    - type: tile
+      entity: sensor.sam_distance
+    - type: tile
+      entity: sensor.sam_floors
+    - type: tile
+      entity: sensor.sam_total_energy
+      name: Energy
+    - type: tile
+      entity: sensor.sam_active_energy
+    - type: statistics-graph
+      title: Steps (30 days)
+      entities:
+      - sensor.sam_steps
+      period: day
+      stat_types:
+      - change
+      chart_type: bar
+      days_to_show: 30
+    - type: statistics-graph
+      title: Distance (30 days)
+      entities:
+      - sensor.sam_distance
+      period: day
+      stat_types:
+      - change
+      chart_type: bar
+      days_to_show: 30
+  - type: grid
+    cards:
+    - type: heading
+      heading: Heart
+      heading_style: title
+      icon: mdi:heart-pulse
+    - type: tile
+      entity: sensor.sam_heart_rate
+    - type: tile
+      entity: sensor.sam_resting_heart_rate
+      name: Resting
+    - type: tile
+      entity: sensor.sam_heart_rate_variability
+      name: HRV
+    - type: tile
+      entity: sensor.sam_blood_oxygen
+    - type: history-graph
+      title: Heart rate today
+      entities:
+      - sensor.sam_heart_rate
+      hours_to_show: 24
+    - type: statistics-graph
+      title: Resting heart rate (30 days)
+      entities:
+      - sensor.sam_resting_heart_rate
+      period: day
+      stat_types:
+      - mean
+      chart_type: line
+      days_to_show: 30
+    - type: statistics-graph
+      title: HRV (30 days)
+      entities:
+      - sensor.sam_heart_rate_variability
+      period: day
+      stat_types:
+      - mean
+      chart_type: line
+      days_to_show: 30
+  - type: grid
+    cards:
+    - type: heading
+      heading: Sleep
+      heading_style: title
+      icon: mdi:sleep
+    - type: tile
+      entity: sensor.sam_sleep
+      name: Last night
+    - type: tile
+      entity: sensor.sam_deep_sleep
+      name: Deep
+    - type: tile
+      entity: sensor.sam_rem_sleep
+      name: REM
+    - type: tile
+      entity: sensor.sam_light_sleep
+      name: Light
+    - type: tile
+      entity: sensor.sam_awake_during_sleep
+      name: Awake
+    - type: markdown
+      title: Last night's stages
+      content: '{% set stages = state_attr(''sensor.sam_sleep'', ''stages'') or [] %}
+
+        {% if stages %}| Stage | From | To |
+
+        |---|---|---|
+
+        {% for s in stages %}| {{ s.stage | replace(''_'', '' '') | capitalize }} | {{ as_timestamp(s.start)
+        | timestamp_custom(''%H:%M'') }} | {{ as_timestamp(s.end) | timestamp_custom(''%H:%M'') }} |
+
+        {% endfor %}{% else %}No stage data for last night.{% endif %}'
+    - type: statistics-graph
+      title: Sleep per night (30 days, min)
+      entities:
+      - sensor.sam_sleep
+      period: day
+      stat_types:
+      - max
+      chart_type: bar
+      days_to_show: 30
+    - type: statistics-graph
+      title: Deep / REM (30 days, min)
+      entities:
+      - sensor.sam_deep_sleep
+      - sensor.sam_rem_sleep
+      period: day
+      stat_types:
+      - max
+      chart_type: line
+      days_to_show: 30
+  - type: grid
+    cards:
+    - type: heading
+      heading: Body
+      heading_style: title
+      icon: mdi:human
+    - type: tile
+      entity: sensor.sam_weight
+    - type: tile
+      entity: sensor.sam_body_fat
+    - type: statistics-graph
+      title: Weight (90 days)
+      entities:
+      - sensor.sam_weight
+      period: day
+      stat_types:
+      - mean
+      chart_type: line
+      days_to_show: 90
+    - type: statistics-graph
+      title: Body fat (90 days)
+      entities:
+      - sensor.sam_body_fat
+      period: day
+      stat_types:
+      - mean
+      chart_type: line
+      days_to_show: 90
+    - type: markdown
+      title: Sam's last sync
+      content: '| | Last synced | |
+
+        |---|---|---|
+
+        {% set u = state_attr(''sensor.sam_steps'', ''source_updated'') %}| Steps | {{ relative_time(as_datetime(u))
+        ~ '' ago'' if u else ''—'' }} | {{ ''⚠️ stale'' if state_attr(''sensor.sam_steps'', ''stale'')
+        else '''' }} |
+
+        {% set u = state_attr(''sensor.sam_heart_rate'', ''source_updated'') %}| Heart rate | {{ relative_time(as_datetime(u))
+        ~ '' ago'' if u else ''—'' }} | {{ ''⚠️ stale'' if state_attr(''sensor.sam_heart_rate'', ''stale'')
+        else '''' }} |
+
+        {% set u = state_attr(''sensor.sam_sleep'', ''source_updated'') %}| Sleep | {{ relative_time(as_datetime(u))
+        ~ '' ago'' if u else ''—'' }} | {{ ''⚠️ stale'' if state_attr(''sensor.sam_sleep'', ''stale'')
+        else '''' }} |
+
+        {% set u = state_attr(''sensor.sam_weight'', ''source_updated'') %}| Weight | {{ relative_time(as_datetime(u))
+        ~ '' ago'' if u else ''—'' }} | {{ ''⚠️ stale'' if state_attr(''sensor.sam_weight'', ''stale'')
+        else '''' }} |'
+- title: Alex
+  path: alex
+  icon: mdi:account
+  type: sections
+  max_columns: 4
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Activity
+      heading_style: title
+      icon: mdi:walk
+    - type: gauge
+      entity: sensor.alex_steps
+      name: Steps today
+      min: 0
+      max: 10000
+      needle: true
+      severity:
+        green: 7000
+        yellow: 3000
+        red: 0
+    - type: tile
+      entity: sensor.alex_distance
+    - type: tile
+      entity: sensor.alex_floors
+    - type: tile
+      entity: sensor.alex_total_energy
+      name: Energy
+    - type: tile
+      entity: sensor.alex_active_energy
+    - type: statistics-graph
+      title: Steps (30 days)
+      entities:
+      - sensor.alex_steps
+      period: day
+      stat_types:
+      - change
+      chart_type: bar
+      days_to_show: 30
+    - type: statistics-graph
+      title: Distance (30 days)
+      entities:
+      - sensor.alex_distance
+      period: day
+      stat_types:
+      - change
+      chart_type: bar
+      days_to_show: 30
+  - type: grid
+    cards:
+    - type: heading
+      heading: Heart
+      heading_style: title
+      icon: mdi:heart-pulse
+    - type: tile
+      entity: sensor.alex_heart_rate
+    - type: tile
+      entity: sensor.alex_resting_heart_rate
+      name: Resting
+    - type: tile
+      entity: sensor.alex_heart_rate_variability
+      name: HRV
+    - type: tile
+      entity: sensor.alex_blood_oxygen
+    - type: history-graph
+      title: Heart rate today
+      entities:
+      - sensor.alex_heart_rate
+      hours_to_show: 24
+    - type: statistics-graph
+      title: Resting heart rate (30 days)
+      entities:
+      - sensor.alex_resting_heart_rate
+      period: day
+      stat_types:
+      - mean
+      chart_type: line
+      days_to_show: 30
+    - type: statistics-graph
+      title: HRV (30 days)
+      entities:
+      - sensor.alex_heart_rate_variability
+      period: day
+      stat_types:
+      - mean
+      chart_type: line
+      days_to_show: 30
+  - type: grid
+    cards:
+    - type: heading
+      heading: Sleep
+      heading_style: title
+      icon: mdi:sleep
+    - type: tile
+      entity: sensor.alex_sleep
+      name: Last night
+    - type: tile
+      entity: sensor.alex_deep_sleep
+      name: Deep
+    - type: tile
+      entity: sensor.alex_rem_sleep
+      name: REM
+    - type: tile
+      entity: sensor.alex_light_sleep
+      name: Light
+    - type: tile
+      entity: sensor.alex_awake_during_sleep
+      name: Awake
+    - type: markdown
+      title: Last night's stages
+      content: '{% set stages = state_attr(''sensor.alex_sleep'', ''stages'') or [] %}
+
+        {% if stages %}| Stage | From | To |
+
+        |---|---|---|
+
+        {% for s in stages %}| {{ s.stage | replace(''_'', '' '') | capitalize }} | {{ as_timestamp(s.start)
+        | timestamp_custom(''%H:%M'') }} | {{ as_timestamp(s.end) | timestamp_custom(''%H:%M'') }} |
+
+        {% endfor %}{% else %}No stage data for last night.{% endif %}'
+    - type: statistics-graph
+      title: Sleep per night (30 days, min)
+      entities:
+      - sensor.alex_sleep
+      period: day
+      stat_types:
+      - max
+      chart_type: bar
+      days_to_show: 30
+    - type: statistics-graph
+      title: Deep / REM (30 days, min)
+      entities:
+      - sensor.alex_deep_sleep
+      - sensor.alex_rem_sleep
+      period: day
+      stat_types:
+      - max
+      chart_type: line
+      days_to_show: 30
+  - type: grid
+    cards:
+    - type: heading
+      heading: Body
+      heading_style: title
+      icon: mdi:human
+    - type: tile
+      entity: sensor.alex_weight
+    - type: tile
+      entity: sensor.alex_body_fat
+    - type: statistics-graph
+      title: Weight (90 days)
+      entities:
+      - sensor.alex_weight
+      period: day
+      stat_types:
+      - mean
+      chart_type: line
+      days_to_show: 90
+    - type: statistics-graph
+      title: Body fat (90 days)
+      entities:
+      - sensor.alex_body_fat
+      period: day
+      stat_types:
+      - mean
+      chart_type: line
+      days_to_show: 90
+    - type: markdown
+      title: Alex's last sync
+      content: '| | Last synced | |
+
+        |---|---|---|
+
+        {% set u = state_attr(''sensor.alex_steps'', ''source_updated'') %}| Steps | {{ relative_time(as_datetime(u))
+        ~ '' ago'' if u else ''—'' }} | {{ ''⚠️ stale'' if state_attr(''sensor.alex_steps'', ''stale'')
+        else '''' }} |
+
+        {% set u = state_attr(''sensor.alex_heart_rate'', ''source_updated'') %}| Heart rate | {{ relative_time(as_datetime(u))
+        ~ '' ago'' if u else ''—'' }} | {{ ''⚠️ stale'' if state_attr(''sensor.alex_heart_rate'', ''stale'')
+        else '''' }} |
+
+        {% set u = state_attr(''sensor.alex_sleep'', ''source_updated'') %}| Sleep | {{ relative_time(as_datetime(u))
+        ~ '' ago'' if u else ''—'' }} | {{ ''⚠️ stale'' if state_attr(''sensor.alex_sleep'', ''stale'')
+        else '''' }} |
+
+        {% set u = state_attr(''sensor.alex_weight'', ''source_updated'') %}| Weight | {{ relative_time(as_datetime(u))
+        ~ '' ago'' if u else ''—'' }} | {{ ''⚠️ stale'' if state_attr(''sensor.alex_weight'', ''stale'')
+        else '''' }} |'
