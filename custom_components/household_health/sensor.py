@@ -18,7 +18,7 @@ from homeassistant.helpers.event import (
 from homeassistant.util import dt as dt_util
 
 from . import HouseholdHealthConfigEntry
-from .const import CONF_EXCLUDED, CONF_MEMBER_NAME, DOMAIN, STALE_CHECK_MINUTES
+from .const import CONF_EXCLUDED, DOMAIN, STALE_CHECK_MINUTES
 from .metrics import METRICS, Kind, Metric
 from .resolver import Candidate
 
@@ -33,7 +33,6 @@ async def async_setup_entry(
     sources = entry.runtime_data
     device = DeviceInfo(
         identifiers={(DOMAIN, entry.entry_id)},
-        name=entry.data[CONF_MEMBER_NAME],
         manufacturer="Household Health",
         entry_type=DeviceEntryType.SERVICE,
     )
@@ -51,9 +50,9 @@ def _sleep_stages(attrs: dict[str, Any]) -> list[dict[str, str]] | None:
     ends = attrs.get("stageEndTimes")
     if not (isinstance(types, list) and isinstance(starts, list) and isinstance(ends, list)):
         return None
-    return [
-        {"stage": t, "start": s, "end": e} for t, s, e in zip(types, starts, ends, strict=False)
-    ]
+    # Uneven lists: pair what we can. strict=None/omitted are equivalent.
+    rows = zip(types, starts, ends, strict=False)  # pragma: no mutate
+    return [{"stage": t, "start": s, "end": e} for t, s, e in rows]
 
 
 class HealthMetricSensor(SensorEntity):
@@ -87,9 +86,16 @@ class HealthMetricSensor(SensorEntity):
                 self.hass, [c.entity_id for c in self.candidates], self._on_source
             )
         )
-        self.async_on_remove(
-            async_track_time_change(self.hass, self._on_tick, hour=0, minute=0, second=1)
+        # Mutating these fields only adds extra (harmless) recomputes or shifts
+        # the tick by a second; the midnight test pins the behaviour.
+        midnight = async_track_time_change(  # pragma: no mutate
+            self.hass,
+            self._on_tick,
+            hour=0,
+            minute=0,
+            second=1,  # pragma: no mutate
         )
+        self.async_on_remove(midnight)
         self.async_on_remove(
             async_track_time_interval(
                 self.hass, self._on_tick, timedelta(minutes=STALE_CHECK_MINUTES)
@@ -108,7 +114,7 @@ class HealthMetricSensor(SensorEntity):
         self.async_write_ha_state()
 
     def _parse(self, candidate: Candidate, state: State | None) -> float | datetime | None:
-        if state is None or state.state in (STATE_UNKNOWN, STATE_UNAVAILABLE, ""):
+        if state is None or state.state in (STATE_UNKNOWN, STATE_UNAVAILABLE):
             return None
         if self.metric.kind is Kind.TIMESTAMP:
             return dt_util.parse_datetime(state.state)

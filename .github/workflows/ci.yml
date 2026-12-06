@@ -44,7 +44,7 @@ jobs:
       - run: uv run pytest --cov --cov-report=term --cov-report=markdown-append:$GITHUB_STEP_SUMMARY
 
   mutation:
-    name: Mutation testing (mutmut, >= 80% killed)
+    name: Mutation testing (mutmut, all mutants killed)
     runs-on: ubuntu-latest
     needs: test
     steps:
@@ -63,7 +63,7 @@ jobs:
           print(line)
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
               f.write(f"### {line}\n")
-          raise SystemExit(0 if score >= 80 else f"Mutation score below 80%")
+          raise SystemExit(0 if score >= 100 else "Surviving mutants: add tests or mark equivalent ones # pragma: no mutate")
           PY
       - name: List survivors
         if: always()

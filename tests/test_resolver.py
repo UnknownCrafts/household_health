@@ -82,11 +82,11 @@ async def test_ignores_non_sensor_and_foreign_ids(hass: HomeAssistant) -> None:
         device_id=phone.device_id,
         config_entry=mobile_entry,
     )
-    # unique_id without this phone's webhook prefix.
+    # unique_id with another phone's webhook prefix (same length as ours).
     reg.async_get_or_create(
         "sensor",
         "mobile_app",
-        "someoneelse_health_connect_heart_rate",
+        f"{'e' * 32}_health_connect_heart_rate",
         device_id=phone.device_id,
         config_entry=mobile_entry,
     )
@@ -99,3 +99,16 @@ async def test_ignores_non_sensor_and_foreign_ids(hass: HomeAssistant) -> None:
         suggested_object_id="sm_s931w_daily_steps",
     )
     assert set(resolve_sources(hass, [phone.device_id])) == {"steps"}
+
+
+async def test_entity_without_config_entry_ignored(hass: HomeAssistant) -> None:
+    from .conftest import WEBHOOK_ID, add_phone
+
+    phone = add_phone(hass, sensors={})
+    er.async_get(hass).async_get_or_create(
+        "sensor",
+        "mobile_app",
+        f"{WEBHOOK_ID}_health_connect_steps",
+        device_id=phone.device_id,
+    )
+    assert resolve_sources(hass, [phone.device_id]) == {}

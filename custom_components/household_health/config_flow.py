@@ -49,9 +49,8 @@ class HouseholdHealthConfigFlow(ConfigFlow, domain=DOMAIN):
 
     VERSION = 1
 
-    def __init__(self) -> None:
-        self._data: dict[str, Any] = {}
-        self._found: list[str] = []
+    _data: dict[str, Any]
+    _found: list[str]
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
@@ -82,7 +81,6 @@ class HouseholdHealthConfigFlow(ConfigFlow, domain=DOMAIN):
             }
         )
         return self.async_show_form(
-            step_id="user",
             data_schema=self.add_suggested_values_to_schema(schema, user_input),
             errors=errors,
         )
@@ -91,7 +89,7 @@ class HouseholdHealthConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         if user_input is not None:
-            excluded = _excluded(self._found, user_input.get(CONF_SHARED, []), set())
+            excluded = _excluded(self._found, user_input[CONF_SHARED], set())
             return self.async_create_entry(
                 title=self._data[CONF_MEMBER_NAME],
                 data=self._data,
@@ -117,6 +115,6 @@ class HouseholdHealthOptionsFlow(OptionsFlow):
         previous = set(self.config_entry.options.get(CONF_EXCLUDED, []))
         if user_input is not None:
             return self.async_create_entry(
-                data={CONF_EXCLUDED: _excluded(found, user_input.get(CONF_SHARED, []), previous)}
+                data={CONF_EXCLUDED: _excluded(found, user_input[CONF_SHARED], previous)}
             )
-        return self.async_show_form(step_id="init", data_schema=_shared_schema(found, previous))
+        return self.async_show_form(data_schema=_shared_schema(found, previous))

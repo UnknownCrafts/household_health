@@ -237,3 +237,41 @@ async def test_malformed_sleep_stages(hass: HomeAssistant, phone: Phone) -> None
         hass.states.async_set(phone.entity("sleep_duration"), "400", bad)
         await hass.async_block_till_done()
         assert "stages" not in hass.states.get("sensor.sam_sleep").attributes
+
+
+async def test_member_device_and_entity_details(hass: HomeAssistant, phone: Phone) -> None:
+    from homeassistant.helpers import device_registry as dr
+
+    hass.states.async_set(phone.entity("daily_steps"), "10")
+    entry = await _setup(hass, phone)
+    ent = er.async_get(hass).async_get("sensor.sam_steps")
+    assert ent.unique_id == f"{entry.entry_id}_steps"
+    device = dr.async_get(hass).async_get(ent.device_id)
+    assert (DOMAIN, entry.entry_id) in device.identifiers
+    assert device.name == "Sam"
+    assert device.manufacturer == "Household Health"
+    assert device.entry_type is dr.DeviceEntryType.SERVICE
+    assert ent.options["sensor"]["suggested_display_precision"] == 0
+    assert hass.states.get("sensor.sam_steps").attributes["icon"] == "mdi:shoe-print"
+
+
+async def test_entry_without_exclusions_option(hass: HomeAssistant, phone: Phone) -> None:
+    # Entries created before exclusions existed have no options at all.
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Sam",
+        unique_id="sam",
+        data={CONF_MEMBER_NAME: "Sam", CONF_DEVICES: [phone.device_id]},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.sam_weight") is not None
+
+
+async def test_empty_source_value_is_unavailable(hass: HomeAssistant, phone: Phone) -> None:
+    hass.states.async_set(phone.entity("heart_rate"), "")
+    hass.states.async_set(phone.entity("sleep_start"), "")
+    await _setup(hass, phone)
+    assert hass.states.get("sensor.sam_heart_rate").state == "unavailable"
+    assert hass.states.get("sensor.sam_sleep_start").state == "unavailable"

@@ -23,10 +23,11 @@ class Candidate:
 
 def _sensor_id(hass: HomeAssistant, entry: er.RegistryEntry) -> str | None:
     """App sensor id: mobile_app unique_id is "<webhook_id>_<sensor id>"."""
-    if entry.config_entry_id is None:
-        return None
-    config_entry = hass.config_entries.async_get_entry(entry.config_entry_id)
-    webhook_id = config_entry.data.get("webhook_id") if config_entry else None
+    # Any missing id gives "no entry"; the "" literal itself doesn't matter.
+    config_entry = hass.config_entries.async_get_entry(
+        entry.config_entry_id or ""  # pragma: no mutate
+    )
+    webhook_id = getattr(config_entry, "data", {}).get("webhook_id")
     if not webhook_id:
         return None
     prefix = f"{webhook_id}_"
