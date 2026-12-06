@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/UnknownCrafts/household_health/compare/v0.3.0...v0.3.1) (2026-12-06)
+
+
+### Bug fixes
+
+* don't treat sensor values restored at startup as fresh readings ([e792c33](https://github.com/UnknownCrafts/household_health/commit/e792c334ea1a9e3ba64dad6b1ee408239eea077a))
+
 ## [0.3.0](https://github.com/UnknownCrafts/household_health/compare/v0.2.1...v0.3.0) (2026-12-06)
 
 
